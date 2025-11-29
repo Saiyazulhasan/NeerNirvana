@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neer Nirvana - River Cleaning System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="top-nav">
+        <div class="nav-brand">
+            <i class="fas fa-water nav-logo"></i>
+            <span class="nav-title">Neer Nirvana</span>
+        </div>
+        <div class="nav-status">
+            <div class="status-item">
+                <span class="status-dot online"></span>
+                <span class="status-text">System Online</span>
+            </div>
+            <div class="status-item" id="gps-nav-status">
+                <span class="status-dot warning"></span>
+                <span class="status-text">GPS Initializing...</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="dashboard">
+        <!-- Main Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Left Column -->
+            <div class="column left-column">
+                <!-- Camera Panel -->
+                <section class="panel camera-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-video"></i> Camera Feed</h2>
+                        <div class="camera-controls">
+                            <div class="dropdown">
+                                <select id="camera-selector" class="camera-selector">
+                                    <option value="webcam">Laptop Webcam</option>
+                                    <option value="usb">USB External Camera</option>
+                                    <option value="picam">PiCam Stream</option>
+                                    <option value="rtsp">RTSP/HTTP Stream</option>
+                                    <option value="thermal">Thermal Camera (Placeholder)</option>
+                                </select>
+                            </div>
+                            <button id="screenshot-btn" class="btn-icon" title="Take Screenshot">
+                                <i class="fas fa-camera"></i>
+                            </button>
+                            <button id="record-btn" class="btn-icon" title="Start Recording">
+                                <i class="fas fa-record-vinyl"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="panel-content">
+                        <div class="video-container">
+                            <div class="video-placeholder" id="video-placeholder">
+                                <div class="skeleton-loader"></div>
+                                <div class="placeholder-content">
+                                    <i class="fas fa-video-slash"></i>
+                                    <p>No camera feed available</p>
+                                </div>
+                            </div>
+                            <img id="camera-video" class="camera-video" style="display: none;" />
+                            <canvas id="camera-overlay" class="overlay-canvas"></canvas>
+                            
+                            <!-- Floating Labels -->
+                            <div class="floating-labels">
+                                <div class="label fps-label">
+                                    <span>FPS:</span>
+                                    <span id="current-fps">0</span>
+                                </div>
+                                <div class="label source-label">
+                                    <span>Source:</span>
+                                    <span id="camera-source">Webcam</span>
+                                </div>
+                                <div class="label status-label">
+                                    <span>Status:</span>
+                                    <span id="connection-status">Connecting...</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="camera-status-bar">
+                            <span class="status-indicator connected" id="camera-status">
+                                <i class="fas fa-circle"></i>
+                                <span id="status-text">Connected</span>
+                            </span>
+                            <span class="timestamp">Last update: <span id="last-camera-update">Just now</span></span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Activity Log Panel -->
+                <section class="panel log-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-list"></i> Activity Log</h2>
+                        <div class="log-controls">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="log-search" placeholder="Search logs...">
+                            </div>
+                            <div class="filter-pills">
+                                <button class="pill active" data-filter="all">All</button>
+                                <button class="pill" data-filter="garbage">Garbage</button>
+                                <button class="pill" data-filter="wildlife">Wildlife</button>
+                                <button class="pill" data-filter="system">System</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-content">
+                        <div class="log-container">
+                            <ul id="activity-log" class="timeline">
+                                <li class="timeline-item">
+                                    <div class="timeline-marker">
+                                        <i class="fas fa-info-circle"></i>
+                                    </div>
+                                    <div class="timeline-content">
+                                        <div class="timeline-header">
+                                            <span class="timeline-time">Just now</span>
+                                            <span class="timeline-type info">System</span>
+                                        </div>
+                                        <div class="timeline-body">
+                                            <p>System initialized successfully</p>
+                                        </div>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="log-footer">
+                            <button id="download-logs" class="btn-secondary">
+                                <i class="fas fa-download"></i> Export Logs
+                            </button>
+                            <div class="pagination">
+                                <button class="page-btn disabled">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <span class="page-info">Page 1 of 1</span>
+                                <button class="page-btn disabled">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column -->
+            <div class="column right-column">
+                <!-- Map Panel -->
+                <section class="panel map-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-map-marker-alt"></i> Live Location</h2>
+                        <div class="map-controls">
+                            <button id="update-gps" class="btn-icon" title="Refresh GPS">
+                                <i class="fas fa-sync"></i>
+                            </button>
+                            <button id="transmit-location" class="btn-primary">
+                                <i class="fas fa-paper-plane"></i> Transmit Location
+                            </button>
+                        </div>
+                    </div>
+                    <div class="panel-content">
+                        <div id="map-container" class="map-container">
+                            <div class="map-placeholder">
+                                <i class="fas fa-map"></i>
+                                <p>Loading map...</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Floating Indicators -->
+                        <div class="map-overlays">
+                            <div class="overlay-card gps-indicator">
+                                <div class="indicator-header">
+                                    <i class="fas fa-satellite"></i>
+                                    <span>GPS Accuracy</span>
+                                </div>
+                                <div class="indicator-value good">Excellent</div>
+                            </div>
+                            
+                            <div class="overlay-card coords-indicator">
+                                <div class="indicator-header">
+                                    <i class="fas fa-crosshairs"></i>
+                                    <span>Coordinates</span>
+                                </div>
+                                <div class="coords-values">
+                                    <div class="coord-item">
+                                        <span>Lat:</span>
+                                        <span id="latitude">-</span>
+                                    </div>
+                                    <div class="coord-item">
+                                        <span>Lng:</span>
+                                        <span id="longitude">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="overlay-card boat-indicator">
+                                <div class="indicator-header">
+                                    <i class="fas fa-ship"></i>
+                                    <span>Boat</span>
+                                </div>
+                                <div class="indicator-value">Scout Boat</div>
+                            </div>
+                        </div>
+                        
+                        <div class="location-info">
+                            <div class="path-history">
+                                <span>Path Points: <span id="path-count">0</span></span>
+                            </div>
+                            <div class="gps-info">
+                                <span>Last GPS Update: <span id="last-gps-update">-</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- System Health Panel -->
+                <section class="panel health-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-heartbeat"></i> System Health</h2>
+                        <div class="health-refresh">
+                            <button id="refresh-health" class="btn-icon" title="Refresh Health">
+                                <i class="fas fa-sync"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="panel-content">
+                        <div class="health-grid">
+                            <div class="health-card">
+                                <div class="health-icon">
+                                    <i class="fas fa-video"></i>
+                                </div>
+                                <div class="health-details">
+                                    <div class="health-name">Camera Service</div>
+                                    <div class="health-status" id="camera-health">
+                                        <span class="status-indicator unknown">Checking...</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="health-card">
+                                <div class="health-icon">
+                                    <i class="fas fa-trash-alt"></i>
+                                </div>
+                                <div class="health-details">
+                                    <div class="health-name">Waste Detection</div>
+                                    <div class="health-status" id="waste-health">
+                                        <span class="status-indicator unknown">Checking...</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="health-card">
+                                <div class="health-icon">
+                                    <i class="fas fa-paw"></i>
+                                </div>
+                                <div class="health-details">
+                                    <div class="health-name">Wildlife Detection</div>
+                                    <div class="health-status" id="wildlife-health">
+                                        <span class="status-indicator unknown">Checking...</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="health-card">
+                                <div class="health-icon">
+                                    <i class="fas fa-microchip"></i>
+                                </div>
+                                <div class="health-details">
+                                    <div class="health-name">Sensor Fusion</div>
+                                    <div class="health-status" id="fusion-health">
+                                        <span class="status-indicator unknown">Checking...</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="health-card">
+                                <div class="health-icon">
+                                    <i class="fas fa-database"></i>
+                                </div>
+                                <div class="health-details">
+                                    <div class="health-name">Database</div>
+                                    <div class="health-status" id="database-health">
+                                        <span class="status-indicator unknown">Checking...</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="health-card">
+                                <div class="health-icon">
+                                    <i class="fas fa-tachometer-alt"></i>
+                                </div>
+                                <div class="health-details">
+                                    <div class="health-name">Performance</div>
+                                    <div class="health-status" id="fps-health">
+                                        <span class="status-value">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Chat Panel -->
+                <section class="panel chat-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-comments"></i> Boat Communication</h2>
+                        <div class="contact-status">
+                            <span class="contact-badge online">
+                                <i class="fas fa-circle"></i> Scout Boat
+                            </span>
+                            <span class="contact-badge online">
+                                <i class="fas fa-circle"></i> Collector Boat
+                            </span>
+                        </div>
+                    </div>
+                    <div class="panel-content">
+                        <div class="chat-container">
+                            <div class="message-list" id="message-log">
+                                <div class="message received">
+                                    <div class="message-avatar">
+                                        <i class="fas fa-ship"></i>
+                                    </div>
+                                    <div class="message-content-wrapper">
+                                        <div class="message-sender">Scout Boat</div>
+                                        <div class="message-bubble">
+                                            <div class="message-text">System online and ready for operation</div>
+                                        </div>
+                                        <div class="message-time">10:30 AM</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="message-input-area">
+                                <div class="typing-indicator" id="typing-indicator">
+                                    <span>Collector Boat is typing...</span>
+                                </div>
+                                <div class="input-group">
+                                    <input type="text" id="message-input" placeholder="Type a message...">
+                                    <button id="send-message" class="btn-send" title="Send Message">
+                                        <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="map.js"></script>
+    <script src="gps.js"></script>
+    <script src="alerts.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
