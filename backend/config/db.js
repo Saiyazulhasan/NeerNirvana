@@ -16,6 +16,7 @@ const collections = {
     ACTIVITY_LOGS: 'activity_logs',
     CHAT_MESSAGES: 'chat_messages',
     BOAT_LOCATIONS: 'boat_locations',
+    GPS_LOGS: 'gps_logs',
     CAMERA_FEEDS: 'camera_feeds',
     GARBAGE_HOTSPOTS: 'garbage_hotspots'
 };

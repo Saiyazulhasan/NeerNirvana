@@ -2,14 +2,46 @@
 
 A full-stack web application for controlling and monitoring a dual-boat autonomous river cleaning system with real-time camera feeds, GPS tracking, AI detection, and boat-to-boat communication.
 
-## Features
+## Overview
 
-- **Multi-Camera Input Panel**: Supports laptop webcam, USB external camera, PiCam/ESP32-CAM, and RTSP streams
-- **Live GPS Location Tracking**: Real-time boat positioning with path history and garbage hotspot markers
-- **AI-Based Detection**: Waste and wildlife detection with heat signature analysis
-- **Activity Logging**: Comprehensive event logging with search, filtering, and CSV export
-- **Boat Communication System**: Real-time messaging between Scout and Collector boats
-- **Clean, Minimalist UI**: Professional dashboard with modern design principles
+Neer Nirvana is a dual-boat autonomous river cleaning system featuring the Scout and Collector boats. The system provides real-time monitoring and control capabilities for autonomous boats that work together to clean rivers and waterways. It combines automation, AI, and real-time communication to address water pollution.
+
+## Key Features
+
+### 1. Multi-Camera Input Panel
+- **Multiple Camera Sources**: Supports laptop webcam, USB external camera, PiCam/ESP32-CAM, and RTSP streams
+- **Camera Switching**: Smooth transitions between camera sources
+- **Real-time Monitoring**: FPS display and connection status indicators
+- **AI Overlay Visualization**: Live detection overlays for garbage and wildlife
+- **Camera Controls**: Screenshot capture and video recording capabilities
+
+### 2. Live GPS Location Tracking
+- **Real-time Positioning**: GPS location monitoring for both boats
+- **Interactive Map**: Path history visualization with Leaflet
+- **Garbage Hotspots**: Markers for targeted cleaning areas
+- **Location Sharing**: "Transmit to Collector Boat" functionality
+- **WebSocket Sync**: Real-time position synchronization
+
+### 3. AI-Based Detection System
+- **Waste Detection**: YOLOv8-based garbage detection with bounding boxes
+- **Wildlife Detection**: Safety-focused detection for living beings
+- **Thermal Analysis**: Heat signature identification for wildlife
+- **Garbage Quantification**: Automatic estimation based on bounding box area
+- **Sensor Fusion**: Combining multiple data sources for better accuracy
+
+### 4. Activity Logging System
+- **Comprehensive Logging**: All events with timestamps and categorization
+- **Event Types**: Garbage detected, wildlife detected, system alerts, boat actions
+- **Search & Filter**: Find specific logs with search and filter functionality
+- **CSV Export**: Download logs for analysis
+- **Pagination**: Easy navigation through log history
+
+### 5. Boat Communication System
+- **Real-time Chat**: WhatsApp-like interface for boat-to-boat messaging
+- **WebSocket Messaging**: Instant message delivery
+- **Message Types**: Text, alerts, and coordinate sharing
+- **Typing Indicators**: Enhanced user experience
+- **Persistent Storage**: Message history in MongoDB
 
 ## Technology Stack
 
@@ -22,12 +54,16 @@ A full-stack web application for controlling and monitoring a dual-boat autonomo
 - Node.js with Express.js
 - MongoDB for data storage
 - Socket.IO for real-time communication
-- OpenCV for camera processing
 
-### AI Modules
-- YOLOv8 for waste detection
-- Thermal analysis for wildlife detection
-- Sensor fusion for environmental monitoring
+### AI Modules (Python)
+- YOLOv8 for waste and wildlife detection
+- OpenCV for camera processing and thermal analysis
+- PyTorch for deep learning models
+- Flask microservices for AI API exposure
+
+### Database Collections
+- Activity logs, chat messages, boat locations
+- GPS logs, camera feeds status, garbage hotspots
 
 ## Prerequisites
 
@@ -96,31 +132,35 @@ The system consists of multiple services that need to be started:
 
 3. Open your browser and navigate to `http://localhost:3000`
 
-## Multi-Camera System Features
+## Multi-Camera System
 
 ### Supported Camera Sources
 - **Laptop Webcam**: Built-in camera (default)
 - **USB External Camera**: Connected USB cameras
 - **PiCam Stream**: Raspberry Pi camera streaming via RTSP
 - **RTSP/HTTP Stream**: Any RTSP or HTTP video stream
-- **Thermal Camera**: Placeholder for future thermal camera integration
 
 ### Camera Controls
-- **Camera Selector**: Dropdown to switch between camera sources
-- **Screenshot Button**: Capture and save current frame
-- **Record Button**: Start/stop recording video feed
-- **Real-time FPS Display**: Current frames per second
-- **Status Indicator**: Connection status with visual feedback
+- Camera selector with smooth switching
+- Screenshot capture and video recording
+- Real-time FPS display and status indicators
+- AI overlay visualization
 
-### AI Integration
-- **Waste Detection**: Green bounding boxes for garbage
-- **Wildlife Detection**: Red glow highlights for living beings
-- **Heat Mapping**: Orange gradient areas for heat signatures
-- **Real-time Alerts**: Yellow notifications for important events
+## System Architecture
 
-### WebSocket Communication
-- **/camera-feed**: Live camera frames with AI overlays
-- **/camera-status**: Connection status updates
+```
+[Frontend] ↔ [Node.js Backend] ↔ [Python Camera Service] ↔ [AI Microservices]
+                                   ↕
+                              [Camera Sources]
+```
+
+### Data Flow
+1. Python Camera Service captures frames from camera sources
+2. Frames are encoded as base64 and sent to AI microservices
+3. AI services process frames using YOLOv8 and return JSON results
+4. Python Camera Service combines results and sends to Node.js backend
+5. Node.js backend broadcasts frames and AI data to frontend via WebSocket
+6. Frontend displays annotated frames using canvas overlay
 
 ## API Endpoints
 
@@ -166,21 +206,22 @@ The system consists of multiple services that need to be started:
 ```
 neer-nirvana/
 ├── ai_modules/
-│   ├── waste_detection.py
-│   ├── wildlife_detection.py
-│   ├── sensor_fusion.py
+│   ├── camera_stream_service.py
 │   ├── waste_detection_service.py
 │   ├── wildlife_detection_service.py
 │   ├── sensor_fusion_service.py
+│   ├── test_services.py
 │   ├── requirements.txt
 │   └── README.md
 ├── backend/
 │   ├── api/
 │   │   ├── activity.js
+│   │   ├── alerts.js
 │   │   ├── camera.js
 │   │   ├── cameraController.js
-│   │   ├── frameProcessor.js
 │   │   ├── chat.js
+│   │   ├── gps.js
+│   │   ├── health.js
 │   │   └── location.js
 │   ├── config/
 │   │   └── db.js
@@ -188,7 +229,10 @@ neer-nirvana/
 ├── frontend/
 │   ├── index.html
 │   ├── styles.css
-│   └── script.js
+│   ├── script.js
+│   ├── map.js
+│   ├── gps.js
+│   └── alerts.js
 ├── screenshots/          # Auto-created for screenshots
 ├── recordings/           # Auto-created for recordings
 ├── setup.bat             # Windows setup script
@@ -206,11 +250,20 @@ To contribute to this project:
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
-4. Submit a pull request
+4. Test thoroughly
+5. Submit a pull request
+
+## Future Enhancements
+
+- Custom-trained YOLOv8 models for water-specific waste
+- Direct camera hardware integration
+- Mobile applications for iOS and Android
+- Analytics dashboards and environmental impact reporting
+- Multi-boat fleet management capabilities
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the MIT License.
 
 ## Contact
 

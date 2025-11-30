@@ -3,7 +3,7 @@ const http = require('http');
 const socketIo = require('socket.io');
 const cors = require('cors');
 const path = require('path');
-const { connectToDatabase } = require('./config/db');
+const { connectToDatabase, getCollection } = require('./config/db');
 
 // Load environment variables from .env file
 require('dotenv').config();
@@ -86,9 +86,24 @@ io.on('connection', (socket) => {
   });
   
   // Handle chat messages
-  socket.on('chatMessage', (data) => {
+  socket.on('chatMessage', async (data) => {
     console.log('Chat message received:', data);
-    // Save to database would go here
+    
+    // Save to database
+    try {
+      const collection = getCollection('CHAT_MESSAGES');
+      await collection.insertOne({
+        sender: data.sender,
+        content: data.content,
+        timestamp: new Date(data.timestamp),
+        type: data.type || 'text',
+        coordinates: data.coordinates || null
+      });
+      console.log('Chat message saved to database');
+    } catch (error) {
+      console.error('Error saving chat message:', error);
+    }
+    
     io.emit('chatMessage', data); // Broadcast to all clients
   });
   

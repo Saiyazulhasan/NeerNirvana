@@ -30,12 +30,6 @@ class CameraController {
         enabled: process.env.RTSP_ENABLED === 'true',
         streamUrl: process.env.RTSP_STREAM_URL || '',
         status: 'disconnected'
-      },
-      thermal: {
-        id: 'thermal',
-        enabled: false, // Placeholder for future thermal camera
-        deviceId: 2,
-        status: 'disconnected'
       }
     };
 
@@ -54,6 +48,8 @@ class CameraController {
         try {
           await this.connectCamera(cameraId);
           this.activeCamera = cameraId;
+          // Automatically start streaming after successful connection
+          await this.startStreaming();
           break;
         } catch (error) {
           console.warn(`Failed to connect to ${cameraId}:`, error.message);
@@ -132,25 +128,6 @@ class CameraController {
       }
       return false;
     }
-  }
-
-  // Removed: Frame capture is now handled by Python service
-  captureFrame() {
-    // This method is no longer used as frame capture is handled by Python service
-    return null;
-  }
-
-  // Removed: Frame encoding is now handled by Python service
-  encodeFrame(frame) {
-    // This method is no longer used as frame encoding is handled by Python service
-    return null;
-  }
-
-  // Removed: AI processing is now handled by Python service
-  async processFrameWithAI(base64Frame) {
-    // This method is no longer used as AI processing is handled by Python service
-    // The Python service sends processed results directly to the frontend via WebSocket
-    return null;
   }
 
   // Start streaming frames via Python service

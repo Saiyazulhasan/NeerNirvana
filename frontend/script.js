@@ -298,11 +298,6 @@ cameraSelector.addEventListener('change', async (e) => {
             currentCamera = newCamera;
             cameraSource.textContent = data.feed.cameraId;
             
-            // Show thermal mode banner if thermal camera selected
-            if (newCamera === 'thermal') {
-                addLogEntry('info', 'Heat-only mode enabled');
-            }
-            
             // Notify via WebSocket
             socket.emit('cameraFeed', {
                 cameraId: newCamera,
@@ -488,29 +483,13 @@ async function sendMessage() {
         // Clear input
         messageInput.value = '';
         
-        // Send via WebSocket
+        // Send via WebSocket (now saves to database automatically)
         socket.emit('chatMessage', {
             sender: 'Control Station',
             content: message,
-            timestamp: new Date()
+            timestamp: new Date(),
+            type: 'text'
         });
-        
-        // Send to backend API
-        try {
-            await fetch('/api/chat/message', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    sender: 'Control Station',
-                    content: message,
-                    type: 'text'
-                })
-            });
-        } catch (error) {
-            console.error('Error sending message to API:', error);
-        }
         
         // Add to activity log
         addLogEntry('success', `Message sent to boats: ${message}`);
@@ -521,6 +500,23 @@ async function sendMessage() {
 socket.on('chatMessage', (data) => {
     const messageElement = document.createElement('div');
     messageElement.className = 'message received';
+    
+    // Check if this is a location message
+    let messageContent = data.content;
+    if (data.type === 'location' && data.coordinates) {
+        // Enhanced display for location messages
+        messageContent = `
+            <div class="message-text">${data.content}</div>
+            <div style="margin-top: 8px; padding: 8px; background: rgba(59, 130, 246, 0.1); border-radius: 4px; font-size: 0.85rem;">
+                <strong>Coordinates:</strong><br>
+                Lat: ${data.coordinates.latitude.toFixed(6)}<br>
+                Lng: ${data.coordinates.longitude.toFixed(6)}
+            </div>
+        `;
+    } else {
+        messageContent = `<div class="message-text">${data.content}</div>`;
+    }
+    
     messageElement.innerHTML = `
         <div class="message-avatar">
             <i class="fas fa-ship"></i>
@@ -528,7 +524,7 @@ socket.on('chatMessage', (data) => {
         <div class="message-content-wrapper">
             <div class="message-sender">${data.sender}</div>
             <div class="message-bubble">
-                <div class="message-text">${data.content}</div>
+                ${messageContent}
             </div>
             <div class="message-time">${new Date(data.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
         </div>
@@ -581,10 +577,16 @@ document.getElementById('transmit-location').addEventListener('click', () => {
     const lng = parseFloat(document.getElementById('longitude').textContent);
     
     if (!isNaN(lat) && !isNaN(lng)) {
+        // Send structured location message via chat
         socket.emit('chatMessage', {
             sender: 'Control Station',
-            content: `New location: ${lat.toFixed(6)}, ${lng.toFixed(6)}`,
-            timestamp: new Date()
+            content: `📍 Location shared: ${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+            timestamp: new Date(),
+            type: 'location',
+            coordinates: {
+                latitude: lat,
+                longitude: lng
+            }
         });
         
         // Add hotspot
@@ -600,7 +602,7 @@ document.getElementById('transmit-location').addEventListener('click', () => {
             })
         }).catch(error => console.error('Error adding hotspot:', error));
         
-        addLogEntry('success', `Location transmitted to Collector Boat`);
+        addLogEntry('success', `Location transmitted to Collector Boat: ${lat.toFixed(6)}, ${lng.toFixed(6)}`);
     }
 });
 
